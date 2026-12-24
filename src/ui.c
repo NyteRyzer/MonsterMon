@@ -48,16 +48,13 @@ void aff_set(int n, int pa, int pb, int pc, int pd) {
 }
 
 void load_person_gfx(void) {
-    dma_copy32(OBJ_TILES, person_tiles, PERSON_COUNT * 36 * 8);
+    dma_copy32(OBJ_TILES, person_tiles, PERSON_COUNT * PERSON_TILES * 8);
     for (int i = 0; i < PERSON_COUNT * 16; i++) obj_base[i] = person_pals[i];
     load_player_palette();
 }
 
 void load_player_palette(void) {
-    obj_base[6] = player_coat_pals[sv.coat * 2];
-    obj_base[7] = player_coat_pals[sv.coat * 2 + 1];
-    obj_base[4] = player_hair_pals[sv.hair * 2];
-    obj_base[5] = player_hair_pals[sv.hair * 2 + 1];
+    for (int i = 0; i < 16; i++) obj_base[i] = player_variant_pals[(sv.coat * 3 + sv.hair) * 16 + i];
     for (int i = 0; i < 16; i++) PAL_OBJ[i] = obj_base[i];
     pal_refresh();
 }

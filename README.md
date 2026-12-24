@@ -141,11 +141,13 @@ raw packs are not included in this repository, as some licenses forbid redistrib
 
 | Used for | Pack |
 | --- | --- |
+| Overworld cast (you, Vex, townsfolk, hunters, grunts, Wardens, Commander Solenne) and the title-screen lineup | All of the character packs below, shrunk to 16x32 walking sprites |
 | Battle effects | Effects, Thrust (Game Boy effect sheets); Fireballs by Weentermakesgames |
 | Hexshade, Stormwisp, Gourdghast | Free Fantasy Enemy Pack 1 (Cursed Spirit, Cloud Monster, Pumpkin) |
-| Your hunter in battle (recoloured) | Split animations (Male) by Pixel Moon Studio |
+| You (overworld and battle; shirt and hair colours are customisable) | SMS BRAWLER Character Renegade |
+| Townsfolk, Wren, Keeper (recoloured) | Split animations (Male) by Pixel Moon Studio |
 | Rival Vex | Blonde fighter sprite sheet (supplied by the project owner) |
-| Pale Sun grunts / route hunters | SMS and NES BRAWLER Character Renegade |
+| Pale Sun grunts / route hunters | NES BRAWLER Character Renegade |
 | Commander Solenne / Warden Ash | Char 3 (armoured and unarmoured) |
 | Warden Nyx and Veil trainers | Sci-fi hero asset pack |
 | Hunter Council | Yellowman - animated character by Ghofar Amin |

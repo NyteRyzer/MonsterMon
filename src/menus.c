@@ -332,7 +332,7 @@ void hunter_card(void) {
     load_player_palette();
     win_draw(0, 3, 30, 17);
     aff_set(0, 0x80, 0, 0, 0x80);
-    spr_affine(0, 8, 32, 0, 1, PS_PLAYER * 36, PS_PLAYER, 0, 0, true);
+    spr_affine(0, 8, 24, 2, 2, PS_PLAYER * PERSON_TILES, PS_PLAYER, 0, 0, true);
     txt_put(7, 5, "NAME", 2);
     txt_put(13, 5, sv.name, 0);
     txt_put(7, 6, "FUNDS", 2);
@@ -612,13 +612,12 @@ void customize_hunter(void) {
         aff_set(0, 0x80, 0, 0, 0x80);
         int anim = (frame_count >> 5) & 3;
         static const u8 dirs[4] = { 0, 6, 3, 6 };
-        spr_affine(0, 104, 40, 0, 1, PS_PLAYER * 36 + dirs[anim] * 4, PS_PLAYER, 0, 0, true);
-        if (anim == 3) spr_affine(0, 104, 40, 0, 1, PS_PLAYER * 36 + 6 * 4, PS_PLAYER, 0, 0, true);
+        spr_affine(0, 104, 24, 2, 2, PS_PLAYER * PERSON_TILES + dirs[anim] * 8, PS_PLAYER, 0, 0, true);
         txt_rect(0, 12, 30, 6, FILL);
         TXT[13 * 32 + 3] = row == 0 ? UI_CURSOR : FILL;
         TXT[15 * 32 + 3] = row == 1 ? UI_CURSOR : FILL;
         TXT[17 * 32 + 3] = row == 2 ? UI_CURSOR : FILL;
-        txt_put(5, 13, "COAT", 2);
+        txt_put(5, 13, "SHIRT", 2);
         txt_put(12, 13, "<", 1); txt_put(14, 13, coats[sv.coat], 0); txt_put(23, 13, ">", 1);
         txt_put(5, 15, "HAIR", 2);
         txt_put(12, 15, "<", 1); txt_put(14, 15, hairs[sv.hair], 0); txt_put(23, 15, ">", 1);

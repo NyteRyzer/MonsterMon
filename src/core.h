@@ -193,6 +193,12 @@ void pal_refresh(void);   // applies time of day / weather tint
 extern bool tint_enabled;
 extern bool world_obj_pals;
 extern int msg_auto;
+// overworld people: 16x32 sprites, 9 frames of 8 tiles each
+#define PERSON_TILES 72
+#define OBJ_ICONS 880      // overworld monster icons (3 x 4 tiles)
+#define OBJ_RAIN 900
+#define OBJ_EMOTE 904
+#define OBJ_RELIC 908
 void load_person_gfx(void);
 void load_player_palette(void);
 void show_mon_preview(int sp, int variant, int x, int y, int slot, bool big);

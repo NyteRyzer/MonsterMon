@@ -178,7 +178,7 @@ static int hunter_frame = -1;
 static void imported_palettes(void) {
     for (int i = 0; i < 16; i++) {
         PAL_OBJ[PAL_IFX * 16 + i] = ifx_pal[i];
-        PAL_OBJ[PAL_HUNTER * 16 + i] = hunter_pal[i];
+        PAL_OBJ[PAL_HUNTER * 16 + i] = player_variant_pals[(sv.coat * 3 + sv.hair) * 16 + i];   // matches your hunter's look
     }
     hunter_frame = -1;
 }

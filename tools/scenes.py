@@ -1,5 +1,6 @@
 """Hunters / NPC sprites, title screen and battle backdrops for MonsterMons."""
 import math
+import os
 import random
 
 from PIL import Image, ImageDraw
@@ -145,6 +146,18 @@ def apply_style(rows, p, facing):
 
 
 def build_people():
+    """16x32 overworld sprites (9 frames: down x3, up x3, side x3 facing right).
+    Uses the sprite-pack cast from tools/imported_people.py; falls back to the procedural chibis."""
+    try:
+        import imported_people
+        out = []
+        for p in PEOPLE:
+            ip = imported_people.PEOPLE[p["id"]]
+            frames = [[[int(ch, 16) for ch in row] for row in f] for f in ip["frames"]]
+            out.append({"id": p["id"], "pal": ip["pal"], "frames": frames})
+        return out
+    except ImportError:
+        pass
     out = []
     for p in PEOPLE:
         frames = []
@@ -155,9 +168,18 @@ def build_people():
                 rows = rows[:16]
                 assert len(rows) == 16 and all(len(r) == 16 for r in rows), (p["id"], facing, [len(r) for r in rows])
                 rows = apply_style(rows, p, facing)
-                frames.append(grid_from(rows))
+                frames.append([[0] * 16 for _ in range(16)] + grid_from(rows))
         out.append({"id": p["id"], "pal": p["pal"], "frames": frames})
     return out
+
+
+def player_variants():
+    """12 palettes (4 shirt colours x 3 hair colours) for hunter customisation."""
+    try:
+        import imported_people
+        return imported_people.PLAYER_VARIANTS
+    except ImportError:
+        return [PEOPLE[0]["pal"]] * 12
 
 
 # ------------------------------------------------------------------ scenes
@@ -237,6 +259,22 @@ def title_scene():
     # bats
     for bx, by in [(120, 50), (100, 40), (210, 30), (60, 70)]:
         d.polygon([(bx - 5, by), (bx - 2, by - 2), (bx, by + 1), (bx + 2, by - 2), (bx + 5, by), (bx, by + 3)], fill=sil)
+    lineup = os.path.join(os.path.dirname(os.path.abspath(__file__)), "imported_title.png")
+    if os.path.exists(lineup):
+        li = Image.open(lineup).convert("RGBA")
+        # moonlit silhouettes with a pale rim on the side facing the moon
+        px = li.load()
+        w, h = li.size
+        sil = Image.new("RGBA", li.size)
+        sp = sil.load()
+        for y in range(h):
+            for x in range(w):
+                if px[x, y][3] < 128:
+                    continue
+                rim = x + 1 < w and px[x + 1, y][3] < 128 or y > 0 and px[x, y - 1][3] < 128
+                sp[x, y] = (230, 190, 200, 255) if rim else (4, 2, 8, 255)
+        li = sil
+        im.paste(li, (6, 160 - li.size[1] - 2), li)
     big_text(d, "MONSTER", 15, 10, 3, [(255, 120, 130), (230, 60, 80), (180, 30, 60), (120, 16, 40)], (14, 4, 10),
              shadow=(60, 10, 30))
     big_text(d, "MONS", 152, 10, 3, [(200, 160, 255), (160, 110, 240), (120, 70, 200), (80, 40, 150)], (14, 4, 10),

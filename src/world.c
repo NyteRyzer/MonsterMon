@@ -6,6 +6,7 @@ u8 weather_now;
 Npc npcs[MAX_NPCS];
 int npc_n;
 int ply_x, ply_y, ply_facing;
+static bool ply_hflip;
 
 static u8 mapbuf[64 * 40];
 static int cur_map, mw, mh;
@@ -97,7 +98,7 @@ static int icon_slot(int sp) {
     for (int i = 0; i < icon_n; i++) if (icon_species[i] == sp) return i;
     if (icon_n >= 3) return 0;
     icon_species[icon_n] = sp;
-    dma_copy32(OBJ_TILES + (432 + icon_n * 4) * 16, mon_icon_tiles + sp * 4 * 8, 4 * 8);
+    dma_copy32(OBJ_TILES + (OBJ_ICONS + icon_n * 4) * 16, mon_icon_tiles + sp * 4 * 8, 4 * 8);
     for (int i = 0; i < 16; i++) PAL_OBJ[(12 + icon_n) * 16 + i] = mon_pals[sp * 16 + i];
     return icon_n++;
 }
@@ -130,31 +131,34 @@ static int npc_at(int x, int y) {
 
 void npc_face(int i, int dir) { npcs[i].facing = dir; }
 
-static void person_sprite(int oam, int sx, int sy, int person, int facing, int anim) {
+static void person_sprite(int oam, int sx, int sy, int person, int facing, int anim, bool hflip) {
     int base = facing == DIR_DOWN ? 0 : facing == DIR_UP ? 3 : 6;
-    int tile = person * 36 + (base + anim) * 4;
-    spr(oam, sx, sy, 0, 1, tile, person, 2, facing == DIR_RIGHT);
+    int tile = person * PERSON_TILES + (base + anim) * 8;
+    // pack sprites face right; flip for left, and keep the last sideways facing when walking up/down
+    spr(oam, sx, sy - 16, 2, 2, tile, person, 2, facing == DIR_LEFT || (facing != DIR_RIGHT && hflip));
 }
 
 void world_draw_sprites(void) {
     int sx = ply_x * 16 + (moving ? DX[ply_facing] * move_off : 0) - cam_x;
     int sy = ply_y * 16 + (moving ? DY[ply_facing] * move_off : 0) - cam_y - 2;
     int anim = moving ? (move_off < 8 ? 1 + step_parity : 0) : 0;
-    person_sprite(0, sx, sy, PS_PLAYER, ply_facing, anim);
+    if (ply_facing == DIR_LEFT) ply_hflip = true;
+    if (ply_facing == DIR_RIGHT) ply_hflip = false;
+    person_sprite(0, sx, sy, PS_PLAYER, ply_facing, anim, ply_hflip);
     for (int i = 0; i < MAX_NPCS; i++) {
         if (i >= npc_n || !npcs[i].active) { spr(1 + i, 240, 160, 0, 0, 0, 0, 0, false); continue; }
         Npc *n = &npcs[i];
         int nx = n->x * 16 - DX[n->facing] * n->off - cam_x, ny = n->y * 16 - DY[n->facing] * n->off - cam_y - 2;
         if (n->def->sprite == SPR_RELIC) {
             int bob = (frame_count >> 3) & 3;
-            spr(1 + i, nx, ny + (bob == 3 ? 1 : bob == 1 ? -1 : 0), 0, 1, 484, 15, 2, false);
+            spr(1 + i, nx, ny + (bob == 3 ? 1 : bob == 1 ? -1 : 0), 0, 1, OBJ_RELIC, 15, 2, false);
         } else if (n->def->sprite >= 100) {
             int slot = icon_slot(n->def->sprite - 100);
             int bob = (frame_count >> 4) & 1;
-            spr(1 + i, nx, ny + bob, 0, 1, 432 + slot * 4, 12 + slot, 2, false);
+            spr(1 + i, nx, ny + bob, 0, 1, OBJ_ICONS + slot * 4, 12 + slot, 2, false);
         } else {
             int anim = n->off > 0 ? (n->off > 8 ? 1 + ((n->x + n->y) & 1) : 0) : 0;
-            person_sprite(1 + i, nx, ny, n->def->sprite, n->facing, anim);
+            person_sprite(1 + i, nx, ny, n->def->sprite, n->facing, anim, n->def->facing == DIR_LEFT);
         }
     }
     // rain
@@ -164,7 +168,7 @@ void world_draw_sprites(void) {
             d->x -= 2;
             d->y += 6;
             if (d->y > 160 || d->x < -8) { d->x = rnd_n(260); d->y = -8 - rnd_n(60); }
-            spr(20 + i, d->x, d->y, 0, 0, 470, 15, 0, false);
+            spr(20 + i, d->x, d->y, 0, 0, OBJ_RAIN, 15, 0, false);
         } else {
             spr(20 + i, 240, 160, 0, 0, 0, 0, 0, false);
         }
@@ -175,10 +179,10 @@ void world_draw_sprites(void) {
 static void setup_effect_gfx(void) {
     // rain drop tile (OBJ 470)
     static const u32 drop[8] = { 0x000000D0, 0x00000D00, 0x00000D00, 0x0000D000, 0x0000D000, 0x000D0000, 0, 0 };
-    dma_copy32(OBJ_TILES + 470 * 16, drop, 8);
+    dma_copy32(OBJ_TILES + OBJ_RAIN * 16, drop, 8);
     for (int i = 0; i < 16; i++) PAL_OBJ[15 * 16 + i] = fx_pal[i];
-    dma_copy32(OBJ_TILES + 480 * 16, fx_tiles + FX_EMOTE * 4 * 8, 4 * 8);
-    dma_copy32(OBJ_TILES + 484 * 16, fx_tiles + FX_RELIC * 4 * 8, 4 * 8);
+    dma_copy32(OBJ_TILES + OBJ_EMOTE * 16, fx_tiles + FX_EMOTE * 4 * 8, 4 * 8);
+    dma_copy32(OBJ_TILES + OBJ_RELIC * 16, fx_tiles + FX_RELIC * 4 * 8, 4 * 8);
     // fog texture (BG tiles 480..495, palette bank 13)
     dma_copy32(CHARBLOCK(CB_MAP) + 480 * 16, fog_tiles, 16 * 8);
     vu16 *sb = SCREENBLOCK(SB_FOG);
@@ -468,8 +472,8 @@ static void emote(int i) {
     Npc *n = &npcs[i];
     sfx(SFX_ENCOUNTER);
     for (int f = 0; f < 36; f++) {
-        int nx = n->x * 16 - cam_x, ny = n->y * 16 - cam_y - 18 - (f < 6 ? 6 - f : 0);
-        spr(15, nx, ny, 0, 1, 480, 15, 0, false);
+        int nx = n->x * 16 - cam_x, ny = n->y * 16 - cam_y - 34 - (f < 6 ? 6 - f : 0);
+        spr(15, nx, ny, 0, 1, OBJ_EMOTE, 15, 0, false);
         world_draw_sprites();
         frame();
     }

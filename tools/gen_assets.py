@@ -913,17 +913,17 @@ def main():
     # --- people
     ppl_tiles, ppl_pals = [], []
     for p in scenes.build_people():
-        for frame in p["frames"]:
-            for (tx, ty) in [(0, 0), (8, 0), (0, 8), (8, 8)]:
-                ppl_tiles.append(tile4(frame, tx, ty))
+        for frame in p["frames"]:          # 16x32: 2 tiles wide, 4 tall, row-major (OBJ 1D)
+            for ty in range(0, 32, 8):
+                for tx in (0, 8):
+                    ppl_tiles.append(tile4(frame, tx, ty))
         ppl_pals += [rgb15(c) for c in p["pal"]]
     out.arr("uint32_t", "person_tiles", [w for t in ppl_tiles for w in t], 8)
     out.arr("uint16_t", "person_pals", ppl_pals, 16)
     out.raw_h("#define PERSON_COUNT %d" % len(scenes.PEOPLE))
     for i, p in enumerate(scenes.PEOPLE):
         out.raw_h("#define PS_%s %d" % (p["id"].upper(), i))
-    out.arr("uint16_t", "player_coat_pals", [rgb15(c) for pair in scenes.PLAYER_COATS for c in pair], 16)
-    out.arr("uint16_t", "player_hair_pals", [rgb15(c) for pair in scenes.PLAYER_HAIRS for c in pair], 16)
+    out.arr("uint16_t", "player_variant_pals", [rgb15(c) for p in scenes.player_variants() for c in p], 16)
 
     # --- monsters
     mon_tiles, mon_pals, mon_vpals, icon_tiles, back_tiles = [], [], [], [], []
@@ -1048,14 +1048,14 @@ def main():
                     im.paste(mtimg[ch], (x * 16, y * 16))
             im.save(os.path.join(pv, "map_%s.png" % m["id"]))
         # people
-        ps = Image.new("RGB", (9 * 18, len(scenes.PEOPLE) * 18), (60, 60, 70))
+        ps = Image.new("RGB", (9 * 18, len(scenes.PEOPLE) * 34), (60, 60, 70))
         for pi, p in enumerate(scenes.build_people()):
             pal = [hex2rgb(c) for c in p["pal"]]
             for fi, f in enumerate(p["frames"]):
-                for y in range(16):
+                for y in range(32):
                     for x in range(16):
                         if f[y][x]:
-                            ps.putpixel((fi * 18 + x, pi * 18 + y), pal[f[y][x]])
+                            ps.putpixel((fi * 18 + x, pi * 34 + y), pal[f[y][x]])
         ps.resize((ps.size[0] * 4, ps.size[1] * 4), Image.NEAREST).save(os.path.join(pv, "people.png"))
 
 
