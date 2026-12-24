@@ -54,8 +54,14 @@ static int gslot(int side, int slot) { return side * 3 + slot; }
 static void load_slot(int side, int slot) {
     Bat *b = &B[side][slot];
     int g = gslot(side, slot);
-    const uint32_t *src = side == 0 ? mon_back_tiles : mon_tiles;   // your team is seen from behind
-    dma_copy32(OBJ_TILES + (512 + g * 16) * 16, src + b->m->species * 16 * 8, 16 * 8);
+    // your team is seen from behind; a lone monster gets its full 64x64 art, teams use the 32x32 cut
+    if (slots[side] == 1) {
+        const uint32_t *src = side == 0 ? mon_bigback_tiles : mon_big_tiles;
+        dma_copy32(OBJ_TILES + (MON_TILE + g * 64) * 16, src + b->m->species * 64 * 8, 64 * 8);
+    } else {
+        const uint32_t *src = side == 0 ? mon_back_tiles : mon_tiles;
+        dma_copy32(OBJ_TILES + (MON_TILE + g * 64) * 16, src + b->m->species * 16 * 8, 16 * 8);
+    }
     const u16 *p = (b->m->variant ? mon_vpals : mon_pals) + b->m->species * 16;
     for (int i = 0; i < 16; i++) PAL_OBJ[(10 + g) * 16 + i] = p[i];
 }
@@ -73,15 +79,13 @@ static void draw_sprites(void) {
             bool big;
             sprite_pos(side, s, &x, &y, &big);
             x += (side == 0 ? b->lunge : -b->lunge) + shake_x;
-            if (big || b->scale) {
-                int sc = big ? 0x80 : 0x100;
-                sc = sc + b->scale * 24;
-                if (side == 0) aff_set(g, -sc, 0, 0, sc);
-                else aff_set(g, sc, 0, 0, sc);
-                if (!big) { x -= 16; y -= 16; }
-                spr_affine(100 + g, x, y, 0, 2, 512 + g * 16, 10 + g, 1, g, true);
+            int tile = MON_TILE + g * 64, size = big ? 3 : 2, half = big ? 32 : 16;
+            if (b->scale) {
+                int sc = 0x100 + b->scale * 24;
+                aff_set(g, side == 0 ? -sc : sc, 0, 0, sc);
+                spr_affine(100 + g, x - half, y - half, 0, size, tile, 10 + g, 1, g, true);
             } else {
-                spr(100 + g, x, y, 0, 2, 512 + g * 16, 10 + g, 1, side == 0);
+                spr(100 + g, x, y, 0, size, tile, 10 + g, 1, side == 0);
             }
         }
     }
@@ -138,7 +142,7 @@ static void draw_panels(void) {
 }
 
 // ------------------------------------------------------------------ move animations
-#define FX_TILE 608
+#define FX_TILE 960
 #define FX_OAM 110
 
 static void sprite_center(int side, int slot, int *cx, int *cy) {

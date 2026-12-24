@@ -10,87 +10,147 @@ import math
 N = 32
 
 
+RES = 32   # raster resolution; designs are always written in 32x32 design units
+
+
+class _Row:
+    def __init__(self, c, y):
+        self.c, self.y = c, y
+
+    def __getitem__(self, x):
+        S, Y = self.c.S, self.y * self.c.S
+        if isinstance(x, slice):
+            return [self.c.H[Y][i * S] for i in range(*x.indices(N))]
+        return self.c.H[Y][x * S]
+
+    def __setitem__(self, x, v):
+        self.c.block(x, self.y, v)
+
+
+class _Grid:
+    def __init__(self, c):
+        self.c = c
+
+    def __getitem__(self, y):
+        return _Row(self.c, y)
+
+    def __len__(self):
+        return N
+
+
 class C:
+    """Canvas in 32x32 design units, rasterised at RES x RES."""
+
     def __init__(self):
-        self.g = [[0] * N for _ in range(N)]
+        self.R = RES
+        self.S = RES // N
+        self.H = [[0] * self.R for _ in range(self.R)]
+
+    @property
+    def g(self):
+        return self.H if self.S == 1 else _Grid(self)
+
+    def _centers(self):
+        S = self.S
+        for Y in range(self.R):
+            for X in range(self.R):
+                yield X, Y, (X + .5) / S, (Y + .5) / S
+
+    def block(self, x, y, c):
+        S = self.S
+        if 0 <= x < N and 0 <= y < N:
+            for Y in range(y * S, y * S + S):
+                for X in range(x * S, x * S + S):
+                    self.H[Y][X] = c
 
     def px(self, x, y, c):
-        x, y = int(round(x)), int(round(y))
-        if 0 <= x < N and 0 <= y < N:
-            self.g[y][x] = c
+        self.block(int(round(x)), int(round(y)), c)
 
     def ell(self, cx, cy, rx, ry, c):
-        for y in range(N):
-            for x in range(N):
-                if ((x + .5 - cx) / rx) ** 2 + ((y + .5 - cy) / ry) ** 2 <= 1:
-                    self.g[y][x] = c
+        for X, Y, x, y in self._centers():
+            if ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1:
+                self.H[Y][X] = c
 
     def sell(self, cx, cy, rx, ry, ramp):
         d, m, l = ramp
-        for y in range(N):
-            for x in range(N):
-                dx, dy = (x + .5 - cx) / rx, (y + .5 - cy) / ry
-                if dx * dx + dy * dy <= 1:
-                    s = -0.55 * dx - 0.85 * dy
-                    self.g[y][x] = l if s > 0.45 else (d if s < -0.35 else m)
+        for X, Y, x, y in self._centers():
+            dx, dy = (x - cx) / rx, (y - cy) / ry
+            if dx * dx + dy * dy <= 1:
+                s = -0.55 * dx - 0.85 * dy
+                self.H[Y][X] = l if s > 0.45 else (d if s < -0.35 else m)
 
     def poly(self, pts, c):
         n = len(pts)
-        for y in range(N):
-            for x in range(N):
-                px, py = x + .5, y + .5
-                inside = False
-                j = n - 1
-                for i in range(n):
-                    xi, yi = pts[i]
-                    xj, yj = pts[j]
-                    if (yi > py) != (yj > py) and px < (xj - xi) * (py - yi) / (yj - yi + 1e-9) + xi:
-                        inside = not inside
-                    j = i
-                if inside:
-                    self.g[y][x] = c
+        for X, Y, px, py in self._centers():
+            inside = False
+            j = n - 1
+            for i in range(n):
+                xi, yi = pts[i]
+                xj, yj = pts[j]
+                if (yi > py) != (yj > py) and px < (xj - xi) * (py - yi) / (yj - yi + 1e-9) + xi:
+                    inside = not inside
+                j = i
+            if inside:
+                self.H[Y][X] = c
 
     def line(self, x0, y0, x1, y1, c, w=1):
-        steps = int(max(abs(x1 - x0), abs(y1 - y0)) * 2) + 1
+        S = self.S
+        if S == 1:
+            steps = int(max(abs(x1 - x0), abs(y1 - y0)) * 2) + 1
+            for i in range(steps + 1):
+                t = i / steps
+                x, y = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
+                if w == 1:
+                    self.px(x, y, c)
+                else:
+                    for dy in range(-(w // 2), w - w // 2):
+                        for dx in range(-(w // 2), w - w // 2):
+                            self.px(x + dx, y + dy, c)
+            return
+        bw = S * w
+        steps = int(max(abs(x1 - x0), abs(y1 - y0)) * 2 * S) + 1
         for i in range(steps + 1):
             t = i / steps
             x, y = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
-            if w == 1:
-                self.px(x, y, c)
-            else:
-                for dy in range(-(w // 2), w - w // 2):
-                    for dx in range(-(w // 2), w - w // 2):
-                        self.px(x + dx, y + dy, c)
+            X0 = int(round(x * S + S / 2 - bw / 2 + (0.5 if w == 1 else 0)))
+            Y0 = int(round(y * S + S / 2 - bw / 2 + (0.5 if w == 1 else 0)))
+            for Y in range(Y0, Y0 + bw):
+                for X in range(X0, X0 + bw):
+                    if 0 <= X < self.R and 0 <= Y < self.R:
+                        self.H[Y][X] = c
 
     def rect(self, x0, y0, x1, y1, c):
-        for y in range(max(0, y0), min(N, y1)):
-            for x in range(max(0, x0), min(N, x1)):
-                self.g[y][x] = c
+        S = self.S
+        for Y in range(max(0, y0 * S), min(self.R, y1 * S)):
+            for X in range(max(0, x0 * S), min(self.R, x1 * S)):
+                self.H[Y][X] = c
 
     def mirror(self):
-        for y in range(N):
-            for x in range(16):
-                self.g[y][31 - x] = self.g[y][x]
+        R = self.R
+        for Y in range(R):
+            for X in range(R // 2):
+                self.H[Y][R - 1 - X] = self.H[Y][X]
 
     def outline(self, c=1):
-        g = self.g
+        g, R = self.H, self.R
         add = []
-        for y in range(N):
-            for x in range(N):
+        for y in range(R):
+            for x in range(R):
                 if g[y][x] == 0:
                     for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
                         a, b = x + dx, y + dy
-                        if 0 <= a < N and 0 <= b < N and g[b][a] not in (0, c):
+                        if 0 <= a < R and 0 <= b < R and g[b][a] not in (0, c):
                             add.append((x, y))
                             break
         for x, y in add:
             g[y][x] = c
 
     def recolor(self, src, dst, region=None):
-        for y in range(N):
-            for x in range(N):
-                if self.g[y][x] == src and (region is None or region(x, y)):
-                    self.g[y][x] = dst
+        S = self.S
+        for Y in range(self.R):
+            for X in range(self.R):
+                if self.H[Y][X] == src and (region is None or region(X // S, Y // S)):
+                    self.H[Y][X] = dst
 
 
 def eyes(c, x, y, w=1.5, h=2.0, iris=9, pupil=10, sym=True, shine=True):
@@ -1351,23 +1411,9 @@ def make_icon(g):
     return ic
 
 
-# creatures converted from the Free Fantasy Enemy Pack (see tools/import_assets.py)
-try:
-    import imported_mons
-    for m in imported_mons.MONS:
-        SPECIES.append({"name": m["name"], "fn": None, "pal": m["pal"],
-                        "sprite": [[int(ch, 16) for ch in row] for row in m["rows"]]})
-except ImportError:
-    pass
-
-for s in SPECIES:
-    if s["fn"] is not None:
-        s["sprite"] = s["fn"]().g
-    s["vpal"] = variant_palette(s["pal"])
-
-
 def make_back(g):
     """Derive a back-view sprite: remove face details (eyes/mouth/teeth), add a spine shadow."""
+    N = len(g)
     b = [row[:] for row in g]
     face = {8, 9, 10}
     for _ in range(8):
@@ -1397,7 +1443,7 @@ def make_back(g):
         top, bot = ys[0], ys[-1]
         start = top + (bot - top) // 3
         for y in range(start, bot):
-            for x in (15, 16):
+            for x in (N // 2 - 1, N // 2):
                 if b[y][x] in (3, 4):
                     b[y][x] = 2
     # the back faces away from the light: tone down highlights in the lower half
@@ -1406,3 +1452,85 @@ def make_back(g):
             if b[y][x] == 4:
                 b[y][x] = 3
     return b
+
+
+# ------------------------------------------------------------------ remastered 64x64 art
+import creatures  # noqa: E402
+import remaster  # noqa: E402
+import designs_a, designs_b, designs_c, designs_d, designs_e  # noqa: E402,F401
+
+DETAIL = (14, 15, 13)   # eye, glow, white in the remastered palette
+
+
+def downsample(g, outline=1):
+    """Halve an indexed sprite, keeping eyes/glows and re-outlining the silhouette."""
+    n = len(g) // 2
+    out = [[0] * n for _ in range(n)]
+    for y in range(n):
+        for x in range(n):
+            px = [g[y * 2 + a][x * 2 + b] for a in (0, 1) for b in (0, 1)]
+            nz = [p for p in px if p]
+            if len(nz) < 2:
+                continue
+            det = [p for p in nz if p in DETAIL]
+            if det and px.count(outline) < 3:
+                out[y][x] = det[0]
+                continue
+            inner = [p for p in nz if p != outline]
+            pool = inner if len(inner) >= 2 else nz
+            out[y][x] = max(sorted(set(pool)), key=pool.count)
+    add = []
+    for y in range(n):
+        for x in range(n):
+            if out[y][x] == 0:
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    a, b = x + dx, y + dy
+                    if 0 <= a < n and 0 <= b < n and out[b][a] not in (0, outline):
+                        add.append((x, y))
+                        break
+    for x, y in add:
+        out[y][x] = outline
+    return out
+
+
+def _hue_all(p, dh=0.42):
+    out = [p[0]]
+    for c in p[1:]:
+        r, g, b = (int(c[i:i + 2], 16) / 255 for i in (1, 3, 5))
+        h, l, s_ = colorsys.rgb_to_hls(r, g, b)
+        r, g, b = colorsys.hls_to_rgb((h + dh) % 1, l, min(1, s_ * 1.3 + 0.08))
+        out.append("#%02x%02x%02x" % (int(r * 255), int(g * 255), int(b * 255)))
+    return out
+
+
+def _parse(rows):
+    return [[int(ch, 16) for ch in row] for row in rows]
+
+
+try:
+    import imported_mons
+    for m in imported_mons.MONS:
+        SPECIES.append({"name": m["name"], "fn": None, "pal": m["pal"], "imported": m})
+except ImportError:
+    pass
+
+for s in SPECIES:
+    if s.get("imported"):
+        m = s["imported"]
+        s["front64"] = _parse(m["rows64"])
+        s["back64"] = [row[::-1] for row in s["front64"]]
+        s["front32"] = _parse(m["rows"])
+        s["back32"] = [row[::-1] for row in s["front32"]]
+        s["vpal"] = _hue_all(s["pal"])
+        continue
+    old = s["pal"]
+    hi, rim = creatures.DESIGNS[s["name"]]()
+    s["front64"] = remaster.relight(hi, rim)
+    s["back64"] = remaster.relight(make_back(hi), rim)
+    s["front32"] = downsample(s["front64"])
+    s["back32"] = downsample(s["back64"])
+    s["pal"] = remaster.palette(old)
+    s["vpal"] = remaster.palette(variant_palette(old))
+for s in SPECIES:
+    s["sprite"] = s["front32"]
+    s["icon"] = downsample(s["front32"])

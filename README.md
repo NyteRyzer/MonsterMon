@@ -23,7 +23,7 @@ Delta/Pizza Boy on phones) or on hardware via a flash cart.
 
 ## Features
 
-- **63 Monstermons across 8 supernatural types** — Beast, Blood, Shade, Infernal, Cryptid, Arcane,
+- **63 Monstermons across 8 supernatural types**, drawn as 64x64 battle sprites with volumetric lighting (the 32x32 cut is used when three monsters share a side) — Beast, Blood, Shade, Infernal, Cryptid, Arcane,
   Undead and Lumin — with a full strength/weakness chart, each with hand-designed pixel art, lore,
   habitats and personalities (Brave, Calm, Swift, Mystic, Loyal).
 - **Trainer portraits and a hunter you can see:** trainers step out for a Pokemon-style intro
@@ -135,7 +135,7 @@ Script commands: `wait N`, `press KEYS [N]`, `hold KEYS N`, `mash KEYS N`, `shot
 
 ## Art credits
 
-Most art is generated procedurally by `tools/`. Some art is converted from free sprite packs by
+Most art is generated procedurally by `tools/`. Monster designs live in `tools/designs_*.py` (built with the 64x64 toolkit in `tools/creatures.py` and lit by `tools/remaster.py`, styled after the Free Fantasy Enemy Pack). Some art is converted from free sprite packs by
 `tools/import_assets.py` (the converted data is in `src/imported.c` and `tools/imported_mons.py`; the
 raw packs are not included in this repository, as some licenses forbid redistributing them on their own):
 

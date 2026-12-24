@@ -927,25 +927,25 @@ def main():
 
     # --- monsters
     mon_tiles, mon_pals, mon_vpals, icon_tiles, back_tiles = [], [], [], [], []
+    big_tiles, bigback_tiles = [], []
     previews = []
     for sp in monsters.SPECIES:
-        g = sp["sprite"]
-        for ty in range(4):
-            for tx in range(4):
-                mon_tiles.append(tile4(g, tx * 8, ty * 8))
-        bk = monsters.make_back(g)
-        sp["back"] = bk
-        for ty in range(4):
-            for tx in range(4):
-                back_tiles.append(tile4(bk, tx * 8, ty * 8))
-        ic = monsters.make_icon(g)
+        for key, dst, n in (("front32", mon_tiles, 4), ("back32", back_tiles, 4),
+                            ("front64", big_tiles, 8), ("back64", bigback_tiles, 8)):
+            g = sp[key]
+            for ty in range(n):
+                for tx in range(n):
+                    dst.append(tile4(g, tx * 8, ty * 8))
+        ic = sp["icon"]
         for (tx, ty) in [(0, 0), (8, 0), (0, 8), (8, 8)]:
             icon_tiles.append(tile4(ic, tx, ty))
         mon_pals += [rgb15(c) for c in sp["pal"]]
         mon_vpals += [rgb15(c) for c in sp["vpal"]]
-        previews.append((g, sp["pal"], sp["vpal"], ic, sp["name"]))
+        previews.append((sp["front64"], sp["pal"], sp["vpal"], ic, sp["name"], sp["back64"]))
     out.arr("uint32_t", "mon_tiles", [w for t in mon_tiles for w in t], 8)
     out.arr("uint32_t", "mon_back_tiles", [w for t in back_tiles for w in t], 8)
+    out.arr("uint32_t", "mon_big_tiles", [w for t in big_tiles for w in t], 8)
+    out.arr("uint32_t", "mon_bigback_tiles", [w for t in bigback_tiles for w in t], 8)
     out.arr("uint32_t", "mon_icon_tiles", [w for t in icon_tiles for w in t], 8)
     out.arr("uint16_t", "mon_pals", mon_pals, 16)
     out.arr("uint16_t", "mon_vpals", mon_vpals, 16)
@@ -1000,26 +1000,24 @@ def main():
         pv = os.path.join(outdir, "preview")
         os.makedirs(pv, exist_ok=True)
         # monster sheet
-        cols = 9
+        cols = 8
         rows = (len(previews) + cols - 1) // cols
-        sheet = Image.new("RGB", (cols * 72, rows * 84), (30, 30, 40))
+        sheet = Image.new("RGB", (cols * 132, rows * 80), (30, 28, 40))
         d = ImageDraw.Draw(sheet)
-        for i, (g, pal, vpal, ic, name) in enumerate(previews):
-            ox, oy = (i % cols) * 72, (i // cols) * 84
-            for (pp, dx) in [(pal, 0)]:
-                for y in range(32):
-                    for x in range(32):
-                        if g[y][x]:
-                            c = hex2rgb(pp[g[y][x]])
-                            d.rectangle([ox + x * 2, oy + y * 2, ox + x * 2 + 1, oy + y * 2 + 1], fill=c)
+        for i, (g, pal, vpal, ic, name, bk) in enumerate(previews):
+            ox, oy = (i % cols) * 132, (i // cols) * 80
+            for y in range(64):
+                for x in range(64):
+                    if g[y][x]:
+                        sheet.putpixel((ox + x, oy + y), hex2rgb(pal[g[y][x]]))
+                    if bk[y][x]:
+                        sheet.putpixel((ox + 66 + x // 2, oy + 32 + y // 2), hex2rgb(pal[bk[y][x]]))
+                    if g[y][x]:
+                        sheet.putpixel((ox + 98 + x // 2, oy + 32 + y // 2), hex2rgb(vpal[g[y][x]]))
             for y in range(16):
                 for x in range(16):
                     if ic[y][x]:
-                        sheet.putpixel((ox + 52 + x, oy + y), hex2rgb(pal[ic[y][x]]))
-            for y in range(32):
-                for x in range(32):
-                    if g[y][x]:
-                        sheet.putpixel((ox + 52 + x // 2, oy + 20 + y // 2), hex2rgb(vpal[g[y][x]]))
+                        sheet.putpixel((ox + 70 + x, oy + y), hex2rgb(pal[ic[y][x]]))
             d.text((ox, oy + 66), name[:11], fill=(220, 220, 220))
         sheet.save(os.path.join(pv, "monsters.png"))
         # metatile sheet

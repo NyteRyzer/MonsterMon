@@ -426,13 +426,10 @@ bool yesno(const char *q) {
 
 // ------------------------------------------------------------------ monster previews
 void show_mon_preview(int sp, int variant, int x, int y, int slot, bool big) {
-    dma_copy32(OBJ_TILES + (512 + slot * 16) * 16, mon_tiles + sp * 16 * 8, 16 * 8);
+    int tile = MON_TILE + slot * 64;
+    if (big) dma_copy32(OBJ_TILES + tile * 16, mon_big_tiles + sp * 64 * 8, 64 * 8);
+    else dma_copy32(OBJ_TILES + tile * 16, mon_tiles + sp * 16 * 8, 16 * 8);
     const u16 *p = (variant ? mon_vpals : mon_pals) + sp * 16;
     for (int i = 0; i < 16; i++) PAL_OBJ[(10 + slot) * 16 + i] = p[i];
-    if (big) {
-        aff_set(slot, 0x80, 0, 0, 0x80);
-        spr_affine(100 + slot, x, y, 0, 2, 512 + slot * 16, 10 + slot, 0, slot, true);
-    } else {
-        spr(100 + slot, x, y, 0, 2, 512 + slot * 16, 10 + slot, 0, false);
-    }
+    spr(100 + slot, x, y, 0, big ? 3 : 2, tile, 10 + slot, 0, false);
 }
