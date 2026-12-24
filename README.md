@@ -23,7 +23,7 @@ Delta/Pizza Boy on phones) or on hardware via a flash cart.
 
 ## Features
 
-- **63 Monstermons across 8 supernatural types**, drawn as 64x64 battle sprites with volumetric lighting (the 32x32 cut is used when three monsters share a side) — Beast, Blood, Shade, Infernal, Cryptid, Arcane,
+- **63 Monstermons across 8 supernatural types**, drawn as 64x64 battle sprites with volumetric lighting (a 32x32 cut is used when two or three monsters share a side) — Beast, Blood, Shade, Infernal, Cryptid, Arcane,
   Undead and Lumin — with a full strength/weakness chart, each with hand-designed pixel art, lore,
   habitats and personalities (Brave, Calm, Swift, Mystic, Loyal).
 - **Trainer portraits and a hunter you can see:** trainers step out for a Pokemon-style intro
