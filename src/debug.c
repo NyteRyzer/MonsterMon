@@ -3,8 +3,25 @@
 #include "core.h"
 
 void debug_menu(void) {
-    static const char *const opts[] = { "WARP", "POWER TEAM", "STORY: LICENSE", "STORY: SIGIL", "STORY: RIFT", "NIGHT/DAY", "WILD BATTLE", "STARTER TEAM", "CLOSE" };
-    int c = menu(10, 2, 18, opts, 9, 0, true);
+    static const char *const opts[] = { "WARP", "POWER TEAM", "STORY: LICENSE", "STORY: SIGIL", "STORY: RIFT", "NIGHT/DAY", "WILD BATTLE", "STARTER TEAM", "TEST TRAINER", "CLOSE" };
+    int c = menu(10, 1, 18, opts, 10, 0, true);
+    if (c == 8) {
+        // cycles through every trainer portrait
+        static int k;
+        static const u8 sprs[7] = { PS_VEX, PS_GRUNT, PS_HUNTER, PS_SOLENNE, PS_ASH, PS_MIRA, PS_HUNTER };
+        static const char *const names[7] = { "VEX", "PALE SUN GRUNT", "HUNTER BRAM", "COMMANDER SOLENNE", "WARDEN ASH",
+                                              "WARDEN NYX", "COUNCILOR SABLE" };
+        u8 sp[2] = { SP_HEXSHADE, SP_STORMWISP }, lv[2] = { 6, 6 };
+        static Trainer t;
+        t.name = names[k % 7]; t.sprite = sprs[k % 7]; t.n = 2; t.max_active = 2;
+        for (int i = 0; i < 2; i++) { t.sp[i] = sp[i]; t.lv[i] = lv[i]; }
+        t.prize = 10; t.intro = 0; t.lose = "Nice."; t.boss = false;
+        k++;
+        int r = battle_trainer(&t);
+        world_reload_gfx();
+        if (r == BR_LOSE) whiteout(); else fade_from_black(12);
+        return;
+    }
     if (c == 6) {
         int r = battle_wild(SP_GHOULET, 6, -1, 0, false);
         world_reload_gfx();

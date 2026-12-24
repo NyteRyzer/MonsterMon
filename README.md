@@ -23,9 +23,13 @@ Delta/Pizza Boy on phones) or on hardware via a flash cart.
 
 ## Features
 
-- **60 Monstermons across 8 supernatural types** — Beast, Blood, Shade, Infernal, Cryptid, Arcane,
+- **63 Monstermons across 8 supernatural types** — Beast, Blood, Shade, Infernal, Cryptid, Arcane,
   Undead and Lumin — with a full strength/weakness chart, each with hand-designed pixel art, lore,
   habitats and personalities (Brave, Calm, Swift, Mystic, Loyal).
+- **Trainer portraits and a hunter you can see:** trainers step out for a Pokemon-style intro
+  before each duel, and your hunter appears in battle to send out the team, throw Soulbinds and
+  land HUNT strikes. Attacks use hand-made effect animations (slashes, bursts, sparkles, thrusts,
+  fireballs) from imported sprite packs.
 - **Back-view sprites:** your own team is seen from behind in battle, Pokemon-style.
 - **FireRed-style battle presentation:** HP/EXP info boxes with an animated EXP bar, a type-specific
   attack animation for every move (slashes, blood, shadow orbs, hellfire, bones, light...), screen
@@ -128,3 +132,23 @@ Script commands: `wait N`, `press KEYS [N]`, `hold KEYS N`, `mash KEYS N`, `shot
 | `src/ui.c` | Text, windows, dialog, sprites, palettes and fades |
 | `src/sound.c` | Music sequencer and sound effects |
 | `src/save.c` | Battery save |
+
+## Art credits
+
+Most art is generated procedurally by `tools/`. Some art is converted from free sprite packs by
+`tools/import_assets.py` (the converted data is in `src/imported.c` and `tools/imported_mons.py`; the
+raw packs are not included in this repository, as some licenses forbid redistributing them on their own):
+
+| Used for | Pack |
+| --- | --- |
+| Battle effects | Effects, Thrust (Game Boy effect sheets); Fireballs by Weentermakesgames |
+| Hexshade, Stormwisp, Gourdghast | Free Fantasy Enemy Pack 1 (Cursed Spirit, Cloud Monster, Pumpkin) |
+| Your hunter in battle (recoloured) | Split animations (Male) by Pixel Moon Studio |
+| Rival Vex | Blonde fighter sprite sheet (supplied by the project owner) |
+| Pale Sun grunts / route hunters | SMS and NES BRAWLER Character Renegade |
+| Commander Solenne / Warden Ash | Char 3 (armoured and unarmoured) |
+| Warden Nyx and Veil trainers | Sci-fi hero asset pack |
+| Hunter Council | Yellowman - animated character by Ghofar Amin |
+
+To re-import after changing a pack: extract the packs into one folder and run
+`python3 tools/import_assets.py <packs-folder> <vex-sheet.png>`.

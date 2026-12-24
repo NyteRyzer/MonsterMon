@@ -287,6 +287,15 @@ const Species species[SPECIES_COUNT] = {
     { "TIDEMOTHER", CR, LU, 115, 85, 95, 80, 115, 10, 230, CAP_TRUST | CAP_NIGHT, EVO_NONE, 0, 0, 0,
       L(1, M_QUAKE, 1, M_RADIANCE, 1, M_MEND, 1, M_MOSS, 36, M_DAWN, 42, M_STARFALL),
       "The marsh's guardian spirit. When she weeps, the tide rises. When she sings, it heals.", "Saltmarrow moon pool" },
+    { "HEXSHADE", SH, IN, 65, 70, 55, 80, 95, 60, 150, CAP_NIGHT, EVO_NONE, 0, 0, 0,
+      L(1, M_SPOOK, 1, M_EMBER, 8, M_HEX, 14, M_SCLAW, 20, M_HELLFIRE, 27, M_CURSE, 34, M_PHANTOM),
+      "A spirit cursed to burn without ever being consumed. Its flames are cold to the touch.", "Grave Hill, Manor at night" },
+    { "STORMWISP", AR, LU, 70, 45, 65, 85, 90, 90, 130, 0, EVO_NONE, 0, 0, 0,
+      L(1, M_GLIMMER, 1, M_HEX, 9, M_QUICK, 15, M_ABOLT, 22, M_RADIANCE, 30, M_STARFALL),
+      "A thundercloud that wandered down to earth. It grumbles when happy and rains when it sulks.", "Mistfen and Neon Row in rain" },
+    { "GOURDGHAST", CR, SH, 75, 80, 70, 55, 55, 90, 130, 0, EVO_NONE, 0, 0, 0,
+      L(1, M_TACKLE, 1, M_SPOOK, 8, M_MOSS, 14, M_STOMP, 20, M_SCLAW, 28, M_QUAKE),
+      "A scarecrow's pumpkin head that grew its own body of vines. It dances alone in empty fields.", "Woods and Gallowmoor at night" },
 };
 
 const Item items[IT_COUNT] = {
@@ -354,4 +363,5 @@ const u8 species_ability[SPECIES_COUNT] = {
     AB_LASTSTAND, AB_THICKHIDE,                  // Coalimp, Stoker
     AB_SOULSURGE, AB_NOCTURNAL,                  // Grimoire, Strawman
     AB_REGROWTH,                                 // Tidemother
+    AB_LASTSTAND, AB_SUNBORN, AB_NOCTURNAL,      // Hexshade, Stormwisp, Gourdghast
 };

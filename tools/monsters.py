@@ -1351,8 +1351,18 @@ def make_icon(g):
     return ic
 
 
+# creatures converted from the Free Fantasy Enemy Pack (see tools/import_assets.py)
+try:
+    import imported_mons
+    for m in imported_mons.MONS:
+        SPECIES.append({"name": m["name"], "fn": None, "pal": m["pal"],
+                        "sprite": [[int(ch, 16) for ch in row] for row in m["rows"]]})
+except ImportError:
+    pass
+
 for s in SPECIES:
-    s["sprite"] = s["fn"]().g
+    if s["fn"] is not None:
+        s["sprite"] = s["fn"]().g
     s["vpal"] = variant_palette(s["pal"])
 
 

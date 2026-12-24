@@ -254,7 +254,8 @@ static void credits(void) {
     bgm(BGM_TITLE);
     set_brightness(0);
     static const char *const lines[] = {
-        "MONSTERMONS", "", "A supernatural hunt", "", "Story, art, code, music", "made for the GBA", "",
+        "MONSTERMONS", "", "A supernatural hunt", "", "Story, code, music", "made for the GBA", "",
+        "Extra art: Pixel Moon Studio,", "Weentermakesgames, Ghofar Amin", "and free asset packs", "",
         "Thank you for playing!", "", "Your hunt continues...", "The Rift remains open.",
     };
     for (unsigned i = 0; i < sizeof(lines) / sizeof(lines[0]); i++) {

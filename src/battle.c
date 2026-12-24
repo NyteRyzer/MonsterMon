@@ -1,6 +1,7 @@
 // MonsterMons - turn-based team battles (up to 3 vs 3)
 #include <string.h>
 #include "core.h"
+#include "imported.h"
 
 #define TXT SCREENBLOCK(SB_TEXT)
 void scene_palette_tinted(const u16 *pal, int bank);
@@ -161,8 +162,133 @@ static int fx_for_type(int type) {
     return type < T_COUNT ? map[type] : FX_STAR;
 }
 
+// ------------------------------------------------------------------ imported art: effects, portraits, hunter
+#define TILE_SCRATCH 0      // effect frames (OBJ tiles 0..191 are free during battle)
+#define TILE_TRAINER 192
+#define TILE_HUNTER 256
+#define PAL_IFX 6
+#define PAL_HUNTER 7
+#define PAL_TRAINER 8
+#define OAM_TRAINER 122
+#define OAM_HUNTER 123
+#define OAM_IFX 124
+
+static int hunter_frame = -1;
+
+static void imported_palettes(void) {
+    for (int i = 0; i < 16; i++) {
+        PAL_OBJ[PAL_IFX * 16 + i] = ifx_pal[i];
+        PAL_OBJ[PAL_HUNTER * 16 + i] = hunter_pal[i];
+    }
+    hunter_frame = -1;
+}
+
+static void ifx_frame(int e, int k, int cx, int cy, bool flip) {
+    int first = ifx_table[e * 3], wide = ifx_table[e * 3 + 2];
+    int per = wide ? 32 : 16;
+    if (k == 0) dma_copy32(OBJ_TILES + TILE_SCRATCH * 16, ifx_tiles + first * 8, ifx_table[e * 3 + 1] * per * 8);
+    spr(OAM_IFX, cx - (wide ? 32 : 16), cy - 16, wide ? 1 : 0, wide ? 3 : 2, TILE_SCRATCH + k * per, PAL_IFX, 0, flip);
+}
+
+static void ifx_hide(void) { spr(OAM_IFX, 240, 160, 0, 0, 0, 0, 0, false); }
+
+static void ifx_play(int e, int cx, int cy, bool flip, int hold) {
+    int n = ifx_table[e * 3 + 1];
+    for (int k = 0; k < n; k++) {
+        ifx_frame(e, k, cx, cy, flip);
+        for (int h = 0; h < hold; h++) bframe();
+    }
+    ifx_hide();
+}
+
+static int portrait_for(const Trainer *t) {
+    if (!strncmp(t->name, "COUNCIL", 7) || !strncmp(t->name, "HIGH HUNTER", 11)) return PORTRAIT_COUNCIL;
+    switch (t->sprite) {
+    case PS_VEX: return PORTRAIT_VEX;
+    case PS_GRUNT: return PORTRAIT_GRUNT;
+    case PS_SOLENNE: return PORTRAIT_KNIGHT;
+    case PS_ASH: return PORTRAIT_WARDEN;
+    case PS_MIRA: return PORTRAIT_SCIFI;
+    }
+    return PORTRAIT_HUNTER;
+}
+
+static void show_trainer(int x) {
+    if (x >= 240) { spr(OAM_TRAINER, 240, 160, 0, 0, 0, 0, 0, false); return; }
+    spr(OAM_TRAINER, x, 0, 0, 3, TILE_TRAINER, PAL_TRAINER, 1, true);
+}
+
+static void trainer_intro(void) {
+    int p = portrait_for(trainer);
+    dma_copy32(OBJ_TILES + TILE_TRAINER * 16, portrait_tiles + p * 64 * 8, 64 * 8);
+    for (int i = 0; i < 16; i++) PAL_OBJ[PAL_TRAINER * 16 + i] = portrait_pals[p * 16 + i];
+    for (int x = 240; x >= 156; x -= 6) { show_trainer(x); bframe(); }
+    show_trainer(156);
+    char buf[64];
+    fmt(buf, "%s wants to battle!", trainer->name);
+    msg(buf);
+    for (int x = 156; x < 240; x += 8) { show_trainer(x); bframe(); }
+    show_trainer(240);
+}
+
+static void show_hunter(int x, int frame) {
+    if (x <= -64) { spr(OAM_HUNTER, 240, 160, 0, 0, 0, 0, 0, false); return; }
+    if (frame != hunter_frame) {
+        dma_copy32(OBJ_TILES + TILE_HUNTER * 16, hunter_tiles + frame * 64 * 8, 64 * 8);
+        hunter_frame = frame;
+    }
+    spr(OAM_HUNTER, x, 44, 0, 3, TILE_HUNTER, PAL_HUNTER, 0, false);
+}
+
+static void hunter_in(void) {
+    for (int x = -64; x <= 4; x += 6) { show_hunter(x, 0); bframe(); }
+    show_hunter(4, 0);
+}
+
+static void hunter_out(void) {
+    for (int x = 4; x > -64; x -= 8) { show_hunter(x, 0); bframe(); }
+    show_hunter(-64, 0);
+}
+
+static void hunter_strike(void) {
+    for (int f = 1; f < HUNTER_FRAMES; f++) {
+        show_hunter(4 + f * 4, f);
+        for (int h = 0; h < 6; h++) bframe();
+    }
+}
+
 static bool physical(int type);
+static void play_fx_old(Bat *a, Bat *t, int type);
+
+// Each move type gets an animation from the imported effect packs.
 static void play_fx(Bat *a, Bat *t, int type) {
+    int ax, ay, tx, ty;
+    sprite_center(a->side, a - B[a->side], &ax, &ay);
+    sprite_center(t->side, t - B[t->side], &tx, &ty);
+    bool left = tx < ax;   // the effect travels toward the left (an enemy attacking you)
+    switch (type) {
+    case T_BEAST: ifx_play(IFX_SLASH, tx, ty, left, 4); break;
+    case T_BLOOD: ifx_play(IFX_SWIRL, tx, ty, left, 4); break;
+    case T_SHADE: ifx_play(IFX_THRUST1, tx + (left ? 12 : -12), ty, left, 4); break;
+    case T_UNDEAD: ifx_play(IFX_THRUST2, tx + (left ? 12 : -12), ty, left, 4); break;
+    case T_CRYPTID: ifx_play(IFX_BURST, tx, ty, left, 4); break;
+    case T_ARCANE: ifx_play(IFX_STAR, tx, ty, left, 4); break;
+    case T_LUMIN: ifx_play(IFX_STAR, tx, ty, left, 3); ifx_play(IFX_BURST, tx, ty, left, 3); break;
+    case T_INFERNAL: {
+        int n = ifx_table[IFX_FIREBALL * 3 + 1];
+        for (int f = 0; f <= 20; f++) {
+            ifx_frame(IFX_FIREBALL, f == 0 ? 0 : 1 + f % (n - 1), ax + (tx - ax) * f / 20, ay + (ty - ay) * f / 20, left);
+            if (f == 0) ifx_frame(IFX_FIREBALL, 1, ax, ay, left);
+            bframe();
+        }
+        ifx_play(IFX_BURST, tx, ty, left, 3);
+        break;
+    }
+    default: play_fx_old(a, t, type); break;
+    }
+}
+
+static void play_fx_old(Bat *a, Bat *t, int type) {
     int ax, ay, tx, ty;
     sprite_center(a->side, a - B[a->side], &ax, &ay);
     sprite_center(t->side, t - B[t->side], &tx, &ty);
@@ -663,8 +789,16 @@ static bool try_bind(int item, int slot) {
     sv.items[item]--;
     char buf[96];
     fmt(buf, "%s raises the %s!", sv.name, items[item].name);
+    hunter_in();
     msg(buf);
+    hunter_strike();
     sfx(SFX_BIND);
+    {
+        int tx, ty;
+        sprite_center(1, slot, &tx, &ty);
+        ifx_play(IFX_STAR, tx, ty, false, 3);
+    }
+    hunter_out();
     // shrink into the binding light
     for (int k = 1; k <= 8; k++) { t->scale = k; bframe(); bframe(); }
     const char *fail = 0;
@@ -734,7 +868,13 @@ static void hunt_strike(int slot) {
     msg(buf);
     int d = mon_maxhp(t->m) * pct / 100 + 1;
     int to = t->m->hp - d < 1 ? 1 : t->m->hp - d;
+    hunter_in();
+    hunter_strike();
+    int tx, ty;
+    sprite_center(1, slot, &tx, &ty);
     sfx(dbl ? SFX_SUPER : SFX_HIT);
+    ifx_play(dbl ? IFX_BURST : IFX_SLASH, tx, ty, false, 3);
+    hunter_out();
     hit_flash(1, slot);
     animate_hp(1, slot, t->m->hp, to);
     if (dbl) msg("The weapon's blessing bites deep!");
@@ -941,6 +1081,7 @@ static void restore_battle_screen(void) {
     txt_clear();
     oam_clear();
     dma_copy32(OBJ_TILES + FX_TILE * 16, fx_tiles, FX_COUNT * 4 * 8);
+    imported_palettes();
     for (int i = 0; i < 16; i++) PAL_OBJ[9 * 16 + i] = fx_pal[i];
     for (int side = 0; side < 2; side++)
         for (int sl = 0; sl < slots[side]; sl++)
@@ -982,6 +1123,7 @@ static int run(void) {
     draw_sprites();
     fade_from_black(12);
     bgm(boss ? BGM_BOSS : BGM_BATTLE);
+    if (!wild) { txt_clear(); trainer_intro(); }
     for (int sl = 0; sl < slots[1]; sl++) {
         B[1][sl].hidden = false;
         for (int k2 = 8; k2 >= 0; k2--) { B[1][sl].scale = k2; bframe(); }
@@ -996,9 +1138,13 @@ static int run(void) {
         for (int sl = 0; sl < slots[1]; sl++)
             if (foes[sl].variant) { sfx(SFX_ITEM); fmt(buf, "Whoa! %s glimmers with ECLIPSE colors!", mon_name(&foes[sl])); msg(buf); }
     } else {
-        fmt(buf, "%s wants to battle!", trainer->name);
+        if (slots[1] == 1) fmt(buf, "%s sent out %s!", trainer->name, mon_name(&foes[0]));
+        else fmt(buf, "%s sent out a team of %d!", trainer->name, slots[1]);
         msg(buf);
     }
+    hunter_in();
+    hunter_strike();
+    hunter_out();
     for (int sl = 0; sl < slots[0]; sl++) {
         B[0][sl].hidden = false;
         for (int k2 = 8; k2 >= 0; k2--) { B[0][sl].scale = k2; bframe(); }
